@@ -15,7 +15,7 @@ struct SearchView: View {
                 let local = store.localSearch(q)
                 if q.isEmpty {
                     Text("Ищи по своей медиатеке и по всему каталогу. Нашлось — нажми, и трек заиграет.")
-                        .font(.system(size: 14)).foregroundStyle(Palette.muted).padding(16)
+                        .font(.tv(14)).foregroundStyle(Palette.muted).padding(16)
                 }
                 if !local.isEmpty {
                     SectionTitle(text: "В медиатеке")
@@ -33,7 +33,7 @@ struct SearchView: View {
                                         VStack(spacing: 8) {
                                             CoverView(source: a.image.map { Covers.Source.web($0) }, seed: a.name, corner: 60)
                                                 .frame(width: 112, height: 112)
-                                            Text(a.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+                                            Text(a.name).font(.tv(13, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
                                         }
                                         .frame(width: 112)
                                     }
@@ -118,23 +118,23 @@ struct HitRow: View {
                 CoverView(source: hit.cover_url.map { Covers.Source.web($0) }, seed: (hit.album ?? "") + hit.artistLine)
                     .frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(hit.title).font(.system(size: 16, weight: .medium)).foregroundStyle(isCurrent ? accent : Palette.text).lineLimit(1)
+                    Text(hit.title).font(.tv(16, .medium)).foregroundStyle(isCurrent ? accent : Palette.text).lineLimit(1)
                     HStack(spacing: 5) {
                         if hit.explicit == true {
-                            Text("E").font(.system(size: 9, weight: .heavy)).foregroundStyle(.black)
+                            Text("E").font(.tv(9, .heavy)).foregroundStyle(.black)
                                 .frame(width: 14, height: 14).background(RoundedRectangle(cornerRadius: 2).fill(Palette.muted))
                         }
                         if hit.kept {
                             Image(systemName: "arrow.down.circle.fill").font(.system(size: 11)).foregroundStyle(accent)
                         }
-                        Text(hit.artistLine).font(.system(size: 13.5)).foregroundStyle(failed ? .red : Palette.muted).lineLimit(1)
+                        Text(hit.artistLine).font(.tv(13.5)).foregroundStyle(failed ? .red : Palette.muted).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)
                 if busy {
                     ProgressView()
                 } else {
-                    Text(fmtTime(Double(hit.duration_ms) / 1000)).font(.system(size: 13)).monospacedDigit().foregroundStyle(Palette.dim)
+                    Text(fmtTime(Double(hit.duration_ms) / 1000)).font(.tv(13)).monospacedDigit().foregroundStyle(Palette.dim)
                 }
             }
             .padding(.horizontal, 16)
@@ -187,9 +187,9 @@ struct ArtistView: View {
                         .clipped()
                     LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(page?.name ?? name).font(.system(size: 40, weight: .heavy)).tracking(-1).lineLimit(2).minimumScaleFactor(0.6)
+                        Text(page?.name ?? name).font(.tv(40, .heavy)).tracking(-1).lineLimit(2).minimumScaleFactor(0.6)
                         if let l = page?.listeners, l > 0 {
-                            Text("\(l.formatted()) слушателей в месяц").font(.system(size: 13)).foregroundStyle(Palette.muted)
+                            Text("\(l.formatted()) слушателей в месяц").font(.tv(13)).foregroundStyle(Palette.muted)
                         }
                     }
                     .padding(16)
@@ -220,7 +220,7 @@ struct ArtistView: View {
                                         VStack(spacing: 8) {
                                             CoverView(source: a.image.map { Covers.Source.web($0) }, seed: a.name, corner: 56)
                                                 .frame(width: 112, height: 112)
-                                            Text(a.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+                                            Text(a.name).font(.tv(13, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
                                         }
                                         .frame(width: 112)
                                     }
@@ -289,9 +289,9 @@ struct CatalogAlbumView: View {
                     .shadow(color: .black.opacity(0.55), radius: 24, y: 10)
                     .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(page?.name ?? name).font(.system(size: 24, weight: .bold)).lineLimit(2)
+                    Text(page?.name ?? name).font(.tv(24, .bold)).lineLimit(2)
                     if let p = page {
-                        Text("\(p.tracks.first?.artistLine ?? "") · \(tracksWord(p.tracks.count))").font(.system(size: 13)).foregroundStyle(Palette.muted)
+                        Text("\(p.tracks.first?.artistLine ?? "") · \(tracksWord(p.tracks.count))").font(.tv(13)).foregroundStyle(Palette.muted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

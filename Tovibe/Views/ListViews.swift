@@ -29,8 +29,8 @@ struct TrackListScreen<Art: View>: View {
                     .shadow(color: .black.opacity(0.55), radius: 24, y: 10)
                     .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.system(size: 24, weight: .bold)).tracking(-0.5).lineLimit(2)
-                    Text(subtitle).font(.system(size: 13)).foregroundStyle(Palette.muted)
+                    Text(title).font(.tv(24, .bold)).tracking(-0.5).lineLimit(2)
+                    Text(subtitle).font(.tv(13)).foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
@@ -137,7 +137,7 @@ struct LocalLibraryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Медиатека").font(.system(size: 26, weight: .bold)).tracking(-0.6)
+                Text("Медиатека").font(.tv(26, .bold)).tracking(-0.6)
                     .padding(.horizontal, 16).padding(.top, 8)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -198,7 +198,7 @@ struct LocalLibraryView: View {
 
     private func chip(_ t: String, _ m: Int) -> some View {
         Button { withAnimation(.easeOut(duration: 0.15)) { mode = m } } label: {
-            Text(t).font(.system(size: 13.5, weight: .medium))
+            Text(t).font(.tv(13.5, .medium))
                 .foregroundStyle(mode == m ? .black : Palette.text)
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(Capsule().fill(mode == m ? Palette.text : Palette.hover))
@@ -209,8 +209,8 @@ struct LocalLibraryView: View {
         HStack(spacing: 12) {
             art().frame(width: 60, height: 60).clipShape(RoundedRectangle(cornerRadius: round ? 30 : 4, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-                Text(sub).font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1)
+                Text(title).font(.tv(16, .medium)).foregroundStyle(Palette.text).lineLimit(1)
+                Text(sub).font(.tv(13)).foregroundStyle(Palette.muted).lineLimit(1)
             }
             Spacer()
         }

@@ -24,11 +24,20 @@ final class Player: ObservableObject {
     @Published private(set) var context: String?
     /// What iOS calls the current output ("AirPods Pro", "Динамик iPhone")
     @Published private(set) var output = ""
-    /// AutoEQ model applied for it (nil: no correction)
-    @Published private(set) var correction: String?
-    @Published var eqOn: Bool = UserDefaults.standard.object(forKey: "eqOn") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(eqOn, forKey: "eqOn"); applyEq() }
-    }
+    /// The phone's sound settings for the current output.
+    @Published private(set) var peq = PhoneEq()
+    /// AutoEQ profile found for the output by its name
+    @Published private(set) var autoProfile: AutoEqProfile?
+    /// Tone presets shared with the PC
+    @Published private(set) var presets: [EqPreset] = {
+        guard let d = UserDefaults.standard.data(forKey: "presets") else { return [] }
+        return (try? JSONDecoder().decode([EqPreset].self, from: d)) ?? []
+    }()
+
+    var headphoneProfile: AutoEqProfile? { peq.model ?? autoProfile }
+    /// AutoEQ model applied right now (nil: no correction)
+    var correction: String? { peq.enabled && peq.autoeq ? headphoneProfile?.name : nil }
+    var eqOn: Bool { peq.enabled }
     @Published var error: String?
 
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
@@ -50,7 +59,8 @@ final class Player: ObservableObject {
     }
     private var items: [Item] = []
     private var gen = 0
-    private var eqOut: EqOut?
+    private var eqKey = ""
+    private var saveTask: Task<Void, Never>?
     private var tick: Timer?
     private var wantPlay = false
 
@@ -216,9 +226,19 @@ final class Player: ObservableObject {
         updateNowPlaying()
         Task {
             do {
-                let url = try await AudioCache.shared.file(for: tr.id)
+                var url = try await AudioCache.shared.file(for: tr.id)
                 guard g == gen else { return }
-                let f = try AVAudioFile(forReading: url)
+                var f: AVAudioFile
+                do {
+                    f = try AVAudioFile(forReading: url)
+                } catch where url.pathExtension == "caf" {
+                    // this iOS can't read Opus: from now on take AAC
+                    UserDefaults.standard.set(true, forKey: "noCaf")
+                    await AudioCache.shared.remove(tr.id)
+                    url = try await AudioCache.shared.file(for: tr.id)
+                    guard g == gen else { return }
+                    f = try AVAudioFile(forReading: url)
+                }
                 try configure(for: f.processingFormat)
                 let rate = f.processingFormat.sampleRate
                 let startFrame = min(AVAudioFramePosition(t * rate), max(f.length - 1, 0))
@@ -351,9 +371,65 @@ final class Player: ObservableObject {
 
     // MARK: - sound
 
+    /// Change the EQ: applied at once, saved on the phone and on the PC.
+    func updateEq(_ change: (inout PhoneEq) -> Void) {
+        change(&peq)
+        peq.updated = Date().timeIntervalSince1970
+        applyEq()
+        let key = eqKey, value = peq
+        if let d = try? JSONEncoder().encode(value) { UserDefaults.standard.set(d, forKey: "peq." + key) }
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled, !Server.shared.demo else { return }
+            let _: Bool? = try? await Server.shared.post("api/peq", query: [URLQueryItem(name: "device", value: key)], body: value)
+        }
+    }
+
+    func applyPreset(_ p: EqPreset) {
+        updateEq { $0.bass = p.bass; $0.treble = p.treble; $0.bands = p.bands }
+    }
+
+    func savePreset(named name: String) {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return }
+        var list = presets.filter { $0.name != n }
+        list.append(EqPreset(name: n, bass: peq.bass, treble: peq.treble, bands: peq.bands))
+        setPresets(list)
+    }
+
+    func deletePreset(_ p: EqPreset) {
+        setPresets(presets.filter { $0.name != p.name })
+    }
+
+    private func setPresets(_ list: [EqPreset]) {
+        presets = list
+        if let d = try? JSONEncoder().encode(list) { UserDefaults.standard.set(d, forKey: "presets") }
+        if Server.shared.demo { return }
+        Task { let _: Bool? = try? await Server.shared.post("api/eq/presets", body: list) }
+    }
+
+    func loadPresets() async {
+        guard !Server.shared.demo, let list: [EqPreset] = try? await Server.shared.get("api/eq/presets") else { return }
+        presets = list
+        if let d = try? JSONEncoder().encode(list) { UserDefaults.standard.set(d, forKey: "presets") }
+    }
+
+    /// The PC's tone settings, copied to these headphones.
+    func copyFromPC() async {
+        struct PC: Codable { let bass: Double; let treble: Double; let bands: [Double]; let normalize: Bool }
+        guard let pc: PC = try? await Server.shared.get("api/eq/pc") else { return }
+        updateEq { $0.bass = pc.bass; $0.treble = pc.treble; $0.bands = pc.bands; $0.normalize = pc.normalize }
+    }
+
+    func pickModel(_ e: AutoEqEntry?) async throws {
+        guard let e else { updateEq { $0.model = nil; $0.autoeq = true }; return }
+        let prof: AutoEqProfile = try await Server.shared.post("api/eq/model", body: e)
+        updateEq { $0.model = prof; $0.autoeq = true }
+    }
+
     private func applyEq() {
-        let dsp = eqOut?.dsp
-        let filters = eqOn && (dsp?.enabled ?? false) ? (dsp?.filters ?? []) : []
+        let (filters, preamp) = EqMath.compile(peq, headphones: headphoneProfile)
         for (i, b) in eq.bands.enumerated() {
             guard i < filters.count else { b.bypass = true; continue }
             let f = filters[i]
@@ -371,14 +447,16 @@ final class Player: ObservableObject {
             b.bandwidth = Float(max(min(2 * asinh(1 / (2 * q)) / log(2), 5), 0.05))
             b.bypass = false
         }
+        self.preamp = preamp
         applyGain()
     }
 
+    private var preamp: Double = 0
+
     /// Pre-gain against clipping + loudness matching (-14 LUFS, like the PC).
     private func applyGain() {
-        let dsp = eqOut?.dsp
-        var g = eqOn && (dsp?.enabled ?? false) ? (dsp?.preamp_db ?? 0) : 0
-        if eqOut?.normalize ?? true, let l = items.first?.track.loudness ?? current?.loudness {
+        var g = preamp
+        if peq.normalize, let l = items.first?.track.loudness ?? current?.loudness {
             g += min(-14 - l, 6)
         }
         eq.globalGain = Float(max(min(g, 24), -96))
@@ -393,32 +471,55 @@ final class Player: ObservableObject {
         default:
             var n = o.portName
             if n.hasPrefix("LE_") { n.removeFirst(3) }
-            return (n, true)
+            for junk in [" - Find My", " – Find My"] where n.hasSuffix(junk) { n.removeLast(junk.count) }
+            return (n.trimmingCharacters(in: .whitespaces), true)
         }
     }
 
-    /// Headphones changed: find their AutoEQ profile on the PC (remembered for offline).
+    /// Output changed: load its settings (phone first, then the PC if newer)
+    /// and find its AutoEQ profile by name.
     private func routeChanged(initial: Bool = false) {
         let (name, isHeadphones) = outputName()
         output = name
-        let key = "eq." + name
-        if let d = UserDefaults.standard.data(forKey: key), let e = try? JSONDecoder().decode(EqOut.self, from: d) {
-            eqOut = e
-            correction = e.headphones
-            applyEq()
-        } else if !isHeadphones {
-            eqOut = nil
-            correction = nil
-            applyEq()
+        eqKey = name
+        if let d = UserDefaults.standard.data(forKey: "peq." + name), let e = try? JSONDecoder().decode(PhoneEq.self, from: d) {
+            peq = e
+        } else {
+            peq = PhoneEq()
         }
-        if Server.shared.demo { correction = isHeadphones ? "Apple AirPods Pro" : nil; return }
-        Task {
-            guard let e: EqOut = try? await Server.shared.get("api/eq", query: [URLQueryItem(name: "device", value: isHeadphones ? name : "Speaker")]) else { return }
-            guard output == name else { return }
-            eqOut = e
-            correction = e.headphones
-            if let d = try? JSONEncoder().encode(e) { UserDefaults.standard.set(d, forKey: key) }
+        if let d = UserDefaults.standard.data(forKey: "hp." + name), let h = try? JSONDecoder().decode(AutoEqProfile.self, from: d) {
+            autoProfile = h
+        } else {
+            autoProfile = nil
+        }
+        applyEq()
+        if Server.shared.demo {
+            autoProfile = isHeadphones ? AutoEqProfile(name: "Apple AirPods Pro", source: "oratory1990", preamp_db: -5,
+                                                       filters: [EqFilter(kind: "low_shelf", freq: 105, gain_db: 4, q: 0.7),
+                                                                 EqFilter(kind: "peak", freq: 3000, gain_db: -3, q: 2)]) : nil
+            peq.bands = [3, 2.5, 1, 0, -1, -0.5, 0, 0.5, 1, 1]
+            peq.bass = 6
             applyEq()
+            return
+        }
+        Task {
+            let q = [URLQueryItem(name: "device", value: name)]
+            // settings saved on the PC (the newer side wins); none anywhere → start from the PC's own EQ
+            let fresh = UserDefaults.standard.data(forKey: "peq." + name) == nil
+            if let d = try? await Server.shared.data("api/peq", query: q), let e = try? JSONDecoder().decode(PhoneEq.self, from: d),
+               e.updated > peq.updated, eqKey == name {
+                peq = e
+                UserDefaults.standard.set(d, forKey: "peq." + name)
+                applyEq()
+            } else if fresh, eqKey == name {
+                await copyFromPC()
+            }
+            if isHeadphones, let d = try? await Server.shared.data("api/eq/auto", query: q), eqKey == name {
+                autoProfile = try? JSONDecoder().decode(AutoEqProfile.self, from: d)
+                if autoProfile != nil { UserDefaults.standard.set(d, forKey: "hp." + name) }
+                applyEq()
+            }
+            await loadPresets()
         }
     }
 
@@ -511,6 +612,5 @@ final class Player: ObservableObject {
         playing = true
         context = "Любимые треки"
         output = "AirPods Pro"
-        correction = "Apple AirPods Pro"
     }
 }

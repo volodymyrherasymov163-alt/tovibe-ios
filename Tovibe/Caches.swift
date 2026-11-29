@@ -19,7 +19,7 @@ actor AudioCache {
     }
 
     func cached(_ id: Int64) -> URL? {
-        for ext in ["m4a", "mp3"] {
+        for ext in ["m4a", "mp3", "caf"] {
             let u = dir.appendingPathComponent("\(id).\(ext)")
             if FileManager.default.fileExists(atPath: u.path) { return u }
         }
@@ -34,9 +34,11 @@ actor AudioCache {
         }
         if let t = inflight[id] { return try await t.value }
         let dir = self.dir
+        // Opus comes as it is (in CAF) unless this iPhone turned out not to read it
+        let caf = !UserDefaults.standard.bool(forKey: "noCaf")
         let t = Task<URL, Error> {
-            let (tmp, ext) = try await Server.shared.download("api/audio/\(id)")
-            let dest = dir.appendingPathComponent("\(id).\(ext == "mp3" ? "mp3" : "m4a")")
+            let (tmp, ext) = try await Server.shared.download("api/audio/\(id)", query: caf ? [URLQueryItem(name: "fmt", value: "caf")] : [])
+            let dest = dir.appendingPathComponent("\(id).\(["mp3", "caf"].contains(ext) ? ext : "m4a")")
             try? FileManager.default.removeItem(at: dest)
             try FileManager.default.moveItem(at: tmp, to: dest)
             return dest
@@ -77,6 +79,12 @@ actor AudioCache {
         for f in files where total > limitBytes {
             total -= info(f).0
             try? FileManager.default.removeItem(at: f)
+        }
+    }
+
+    func remove(_ id: Int64) {
+        for ext in ["m4a", "mp3", "caf"] {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent("\(id).\(ext)"))
         }
     }
 

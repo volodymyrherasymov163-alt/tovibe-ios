@@ -37,3 +37,6 @@ rm -rf Payload && mkdir -p Payload
 cp -R build/dev/Build/Products/Release-iphoneos/Tovibe.app Payload/
 zip -qry Tovibe.ipa Payload
 ls -la Tovibe.ipa
+
+# does Apple's AudioToolbox read the Opus-in-CAF the PC sends?
+swift ci/caf_test.swift ci/opus_sample.caf 2>&1 | tail -3 | tee caf_test.txt || true

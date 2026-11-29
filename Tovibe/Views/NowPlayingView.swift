@@ -10,6 +10,7 @@ struct NowPlayingView: View {
     @State private var drag: CGFloat = 0
     @State private var scrub: Double?
     @State private var showQueue = false
+    @State private var showEq = false
 
     var body: some View {
         GeometryReader { geo in
@@ -48,6 +49,7 @@ struct NowPlayingView: View {
         )
         .task(id: player.current?.id) { await pickTint() }
         .sheet(isPresented: $showQueue) { QueueView().presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showEq) { NavigationStack { EqView() }.presentationDetents([.large]) }
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
     }
 
@@ -58,8 +60,8 @@ struct NowPlayingView: View {
             }
             Spacer()
             VStack(spacing: 2) {
-                Text("ИГРАЕТ ИЗ").font(.system(size: 10.5, weight: .semibold)).tracking(1).foregroundStyle(Palette.muted)
-                Text(player.context ?? "Медиатека").font(.system(size: 13.5, weight: .bold)).lineLimit(1)
+                Text("ИГРАЕТ ИЗ").font(.tv(10.5, .semibold)).tracking(1).foregroundStyle(Palette.muted)
+                Text(player.context ?? "Медиатека").font(.tv(13.5, .bold)).lineLimit(1)
             }
             Spacer()
             Menu {
@@ -74,15 +76,15 @@ struct NowPlayingView: View {
     private func titleRow(_ t: Track) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(t.title).font(.system(size: 23, weight: .bold)).tracking(-0.4).lineLimit(1)
+                Text(t.title).font(.tv(23, .bold)).tracking(-0.4).lineLimit(1)
                 NavigationLinkLess(artist: t.primaryArtist) {
-                    Text(t.artist).font(.system(size: 16)).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(t.artist).font(.tv(16)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
             }
             Spacer()
             Button { store.toggleLike(t) } label: {
                 Image(systemName: store.isLiked(t) ? "heart.fill" : "heart")
-                    .font(.system(size: 26))
+                    .font(.tv(26))
                     .foregroundStyle(store.isLiked(t) ? accent : Palette.text)
                     .scaleEffect(store.isLiked(t) ? 1.08 : 1)
                     .animation(.spring(response: 0.3, dampingFraction: 0.5), value: store.isLiked(t))
@@ -118,7 +120,7 @@ struct NowPlayingView: View {
                 Spacer()
                 Text("-" + fmtTime(max(t.duration - pos, 0)))
             }
-            .font(.system(size: 12)).monospacedDigit().foregroundStyle(Palette.muted)
+            .font(.tv(12)).monospacedDigit().foregroundStyle(Palette.muted)
         }
     }
 
@@ -156,13 +158,18 @@ struct NowPlayingView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Image(systemName: player.correction != nil ? "headphones" : "speaker.wave.2.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(player.correction != nil && player.eqOn ? accent : Palette.muted)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(player.output).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
-                Text(player.correction.map { player.eqOn ? "Коррекция AutoEQ: \($0)" : "Эквалайзер выключен" } ?? "Без коррекции")
-                    .font(.system(size: 11.5)).foregroundStyle(Palette.muted).lineLimit(1)
+            Button { showEq = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: player.correction != nil ? "headphones" : "slider.vertical.3")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(player.eqOn ? accent : Palette.muted)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(player.output).font(.tv(12.5, .semibold)).lineLimit(1)
+                        Text(!player.eqOn ? "Эквалайзер выключен" : player.correction.map { "AutoEQ: \($0) · эквалайзер" } ?? "Эквалайзер")
+                            .font(.tv(11.5)).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
+                }
+                .foregroundStyle(Palette.text)
             }
             Spacer()
             Button { showQueue = true } label: {
@@ -245,11 +252,11 @@ struct QueueView: View {
         HStack(spacing: 12) {
             CoverView(source: t.cover ? .track(t.id) : nil, seed: t.album + t.artist).frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).font(.system(size: 15, weight: .medium)).foregroundStyle(current ? accent : Palette.text).lineLimit(1)
-                Text(t.artist).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1)
+                Text(t.title).font(.tv(15, .medium)).foregroundStyle(current ? accent : Palette.text).lineLimit(1)
+                Text(t.artist).font(.tv(12.5)).foregroundStyle(Palette.muted).lineLimit(1)
             }
             Spacer()
-            Text(fmtTime(t.duration)).font(.system(size: 12.5)).monospacedDigit().foregroundStyle(Palette.dim)
+            Text(fmtTime(t.duration)).font(.tv(12.5)).monospacedDigit().foregroundStyle(Palette.dim)
         }
         .listRowBackground(Palette.raise)
     }

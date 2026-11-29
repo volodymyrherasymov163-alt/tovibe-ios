@@ -33,6 +33,7 @@ jobs:
           path: |
             sim.log
             dev.log
+            caf_test.txt
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

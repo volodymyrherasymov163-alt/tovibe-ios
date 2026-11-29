@@ -44,6 +44,23 @@ extension EnvironmentValues {
     }
 }
 
+/// Onest — the font Tovibe uses on the PC too.
+extension Font {
+    static func tv(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(onestName(weight), size: size)
+    }
+}
+
+func onestName(_ w: Font.Weight) -> String {
+    switch w {
+    case .medium: return "Onest-Medium"
+    case .semibold: return "Onest-SemiBold"
+    case .bold: return "Onest-Bold"
+    case .heavy, .black: return "Onest-ExtraBold"
+    default: return "Onest-Regular"
+    }
+}
+
 func fmtTime(_ s: Double) -> String {
     guard s.isFinite, s >= 0 else { return "0:00" }
     let t = Int(s.rounded(.down))
@@ -153,7 +170,7 @@ struct LikedArt: View {
             .fill(LinearGradient(colors: [Color(hex: 0x4a2bd6), Color(hex: 0x9d8cf0)], startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay(GeometryReader { g in
                 Image(systemName: "heart.fill")
-                    .font(.system(size: max(g.size.width * 0.34, 12), weight: .bold))
+                    .font(.tv(max(g.size.width * 0.34, 12), .bold))
                     .foregroundStyle(.white)
                     .frame(width: g.size.width, height: g.size.height)
             })

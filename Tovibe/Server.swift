@@ -187,9 +187,9 @@ final class Server: ObservableObject {
     }
 
     /// Download a file (audio) to a temporary place; returns it with the extension the PC suggests.
-    func download(_ path: String) async throws -> (URL, String) {
+    func download(_ path: String, query: [URLQueryItem] = []) async throws -> (URL, String) {
         for attempt in 0..<2 {
-            let rq = try await makeRequest(path, query: [], method: "GET", body: nil)
+            let rq = try await makeRequest(path, query: query, method: "GET", body: nil)
             do {
                 let (tmp, r) = try await downloads.download(for: rq)
                 let code = (r as? HTTPURLResponse)?.statusCode ?? 0

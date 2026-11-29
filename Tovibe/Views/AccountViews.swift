@@ -54,7 +54,7 @@ struct HomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text(greeting).font(.system(size: 26, weight: .bold)).tracking(-0.6)
+                        Text(greeting).font(.tv(26, .bold)).tracking(-0.6)
                         Spacer()
                         NavigationLink { SettingsView() } label: {
                             Image(systemName: "gearshape").font(.system(size: 20)).foregroundStyle(Palette.text)
@@ -116,7 +116,7 @@ struct HomeView: View {
                 NavigationLink { ItemDestination(item: it) } label: {
                     HStack(spacing: 10) {
                         ItemArt(item: it, corner: 0).frame(width: 54, height: 54)
-                        Text(it.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+                        Text(it.name).font(.tv(13, .semibold)).foregroundStyle(Palette.text)
                             .lineLimit(2).multilineTextAlignment(.leading)
                         Spacer(minLength: 4)
                     }
@@ -139,17 +139,17 @@ struct HomeView: View {
                         ItemArt(item: h).frame(width: 48, height: 48)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Новый релиз").font(.system(size: 13)).foregroundStyle(Palette.muted)
-                        Text(sec.title).font(.system(size: 22, weight: .bold))
+                        Text("Новый релиз").font(.tv(13)).foregroundStyle(Palette.muted)
+                        Text(sec.title).font(.tv(22, .bold))
                     }
                 }
                 NavigationLink { ItemDestination(item: it) } label: {
                     HStack(spacing: 0) {
                         ItemArt(item: it, corner: 0).frame(width: 140, height: 140)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(it.subtitle.components(separatedBy: " • ").first ?? "").font(.system(size: 13)).foregroundStyle(Palette.muted)
-                            Text(it.name).font(.system(size: 17, weight: .bold)).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.leading)
-                            Text(it.subtitle.components(separatedBy: " • ").dropFirst().joined()).font(.system(size: 13.5)).foregroundStyle(Palette.muted).lineLimit(1)
+                            Text(it.subtitle.components(separatedBy: " • ").first ?? "").font(.tv(13)).foregroundStyle(Palette.muted)
+                            Text(it.name).font(.tv(17, .bold)).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.leading)
+                            Text(it.subtitle.components(separatedBy: " • ").dropFirst().joined()).font(.tv(13.5)).foregroundStyle(Palette.muted).lineLimit(1)
                             Spacer()
                             HStack {
                                 Spacer()
@@ -220,7 +220,7 @@ struct LibraryView: View {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    Text("Медиатека").font(.system(size: 26, weight: .bold)).tracking(-0.6)
+                    Text("Медиатека").font(.tv(26, .bold)).tracking(-0.6)
                         .padding(.horizontal, 16).padding(.top, 8)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -241,7 +241,7 @@ struct LibraryView: View {
                     Button { sort = sort == 0 ? 1 : 0 } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .semibold))
-                            Text(sort == 0 ? "Недавние" : "По алфавиту").font(.system(size: 13.5, weight: .semibold))
+                            Text(sort == 0 ? "Недавние" : "По алфавиту").font(.tv(13.5, .semibold))
                         }
                         .foregroundStyle(Palette.text)
                     }
@@ -261,8 +261,8 @@ struct LibraryView: View {
                                     HStack(spacing: 12) {
                                         PlaylistArt(playlist: p).frame(width: 64, height: 64)
                                         VStack(alignment: .leading, spacing: 3) {
-                                            Text(p.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-                                            Text("Плейлист • \(tracksWord(p.tracks.count))").font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1)
+                                            Text(p.name).font(.tv(16, .medium)).foregroundStyle(Palette.text).lineLimit(1)
+                                            Text("Плейлист • \(tracksWord(p.tracks.count))").font(.tv(13)).foregroundStyle(Palette.muted).lineLimit(1)
                                         }
                                         Spacer()
                                     }
@@ -283,7 +283,7 @@ struct LibraryView: View {
 
     private func chip(_ t: String, _ k: String) -> some View {
         Button { withAnimation(.easeOut(duration: 0.15)) { filter = filter == k ? "" : k } } label: {
-            Text(t).font(.system(size: 13.5, weight: .medium))
+            Text(t).font(.tv(13.5, .medium))
                 .foregroundStyle(filter == k ? .black : Palette.text)
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(Capsule().fill(filter == k ? accent : Palette.hover))
@@ -294,7 +294,7 @@ struct LibraryView: View {
         HStack(spacing: 12) {
             ItemArt(item: it).frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 3) {
-                Text(it.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+                Text(it.name).font(.tv(16, .medium)).foregroundStyle(Palette.text).lineLimit(1)
                 HStack(spacing: 4) {
                     if it.pinned {
                         Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(accent).rotationEffect(.degrees(45))
@@ -302,7 +302,7 @@ struct LibraryView: View {
                     if it.local != nil || it.kind == "liked" {
                         Image(systemName: "arrow.down.circle.fill").font(.system(size: 11)).foregroundStyle(accent)
                     }
-                    Text(it.subtitle).font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(it.subtitle).font(.tv(13)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
             }
             Spacer()
@@ -332,8 +332,8 @@ struct SpPlaylistView: View {
                     .shadow(color: .black.opacity(0.55), radius: 24, y: 10)
                     .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(item.name).font(.system(size: 24, weight: .bold)).tracking(-0.5).lineLimit(2)
-                    Text(loading ? item.subtitle : "\(item.subtitle) · \(tracksWord(hits.count))").font(.system(size: 13)).foregroundStyle(Palette.muted)
+                    Text(item.name).font(.tv(24, .bold)).tracking(-0.5).lineLimit(2)
+                    Text(loading ? item.subtitle : "\(item.subtitle) · \(tracksWord(hits.count))").font(.tv(13)).foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)

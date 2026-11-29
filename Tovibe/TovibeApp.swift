@@ -13,17 +13,25 @@ struct TovibeApp: App {
         tab.configureWithDefaultBackground()
         tab.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
         tab.backgroundColor = UIColor.black.withAlphaComponent(0.72)
+        let tabFont = UIFont(name: "Onest-Medium", size: 10.5) ?? .systemFont(ofSize: 10.5)
+        for l in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
+            l.normal.titleTextAttributes = [.font: tabFont]
+            l.selected.titleTextAttributes = [.font: tabFont]
+        }
         UITabBar.appearance().standardAppearance = tab
         UITabBar.appearance().scrollEdgeAppearance = tab
         let nav = UINavigationBarAppearance()
         nav.configureWithTransparentBackground()
-        nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
-        nav.titleTextAttributes = [.foregroundColor: UIColor.white]
+        let titleFont = UIFont(name: "Onest-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        let largeFont = UIFont(name: "Onest-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
+        nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white, .font: largeFont]
+        nav.titleTextAttributes = [.foregroundColor: UIColor.white, .font: titleFont]
         UINavigationBar.appearance().standardAppearance = {
             let a = UINavigationBarAppearance()
             a.configureWithDefaultBackground()
             a.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
-            a.titleTextAttributes = [.foregroundColor: UIColor.white]
+            a.titleTextAttributes = [.foregroundColor: UIColor.white, .font: titleFont]
+            a.largeTitleTextAttributes = [.foregroundColor: UIColor.white, .font: largeFont]
             return a
         }()
         UINavigationBar.appearance().scrollEdgeAppearance = nav

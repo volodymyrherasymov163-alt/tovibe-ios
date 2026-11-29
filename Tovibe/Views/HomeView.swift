@@ -26,7 +26,7 @@ struct LocalHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(greeting).font(.system(size: 26, weight: .bold)).tracking(-0.6)
+                    Text(greeting).font(.tv(26, .bold)).tracking(-0.6)
                     Spacer()
                     NavigationLink { SettingsView() } label: {
                         Image(systemName: "gearshape").font(.system(size: 20)).foregroundStyle(Palette.text)
@@ -78,7 +78,7 @@ struct LocalHomeView: View {
                 }
                 if store.lib.tracks.isEmpty && !store.loading {
                     Text("Библиотека пустая. Открой Tovibe на ПК — всё, что там есть, появится здесь.")
-                        .font(.system(size: 14)).foregroundStyle(Palette.muted)
+                        .font(.tv(14)).foregroundStyle(Palette.muted)
                         .padding(16)
                 }
             }
@@ -140,7 +140,7 @@ struct QuickTile: View {
                 }
             }
             .frame(width: 54, height: 54)
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+            Text(title).font(.tv(13, .semibold)).foregroundStyle(Palette.text)
                 .lineLimit(2).multilineTextAlignment(.leading)
             Spacer(minLength: 4)
         }

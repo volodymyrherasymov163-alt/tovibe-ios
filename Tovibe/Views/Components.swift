@@ -15,7 +15,7 @@ struct TrackRow: View {
         Button(action: onTap) {
             HStack(spacing: 12) {
                 if let number {
-                    Text("\(number)").font(.system(size: 15, weight: .medium)).monospacedDigit()
+                    Text("\(number)").font(.tv(15, .medium)).monospacedDigit()
                         .foregroundStyle(isCurrent ? accent : Palette.muted).frame(width: 26)
                 }
                 if showCover {
@@ -23,13 +23,13 @@ struct TrackRow: View {
                         .frame(width: 48, height: 48)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(track.title).font(.system(size: 16, weight: .medium))
+                    Text(track.title).font(.tv(16, .medium))
                         .foregroundStyle(isCurrent ? accent : Palette.text).lineLimit(1)
                     HStack(spacing: 5) {
                         if store.isLiked(track) {
                             Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(accent)
                         }
-                        Text(track.artist).font(.system(size: 13.5)).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(track.artist).font(.tv(13.5)).foregroundStyle(Palette.muted).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)
@@ -37,7 +37,7 @@ struct TrackRow: View {
                     Image(systemName: "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
                         .symbolEffectIfAvailable()
                 }
-                Text(fmtTime(track.duration)).font(.system(size: 13)).monospacedDigit().foregroundStyle(Palette.dim)
+                Text(fmtTime(track.duration)).font(.tv(13)).monospacedDigit().foregroundStyle(Palette.dim)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
@@ -92,7 +92,7 @@ struct ScalePress: ButtonStyle {
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).font(.system(size: 22, weight: .bold)).tracking(-0.4)
+        Text(text).font(.tv(22, .bold)).tracking(-0.4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.top, 22)
@@ -111,8 +111,8 @@ struct Card<Art: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             art().frame(width: size, height: size)
                 .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
-            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-            Text(subtitle).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(2)
+            Text(title).font(.tv(14, .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+            Text(subtitle).font(.tv(12.5)).foregroundStyle(Palette.muted).lineLimit(2)
         }
         .frame(width: size, alignment: .leading)
     }
@@ -132,13 +132,13 @@ struct MiniPlayer: View {
                     CoverView(source: t.cover ? .track(t.id) : nil, seed: t.album + t.artist)
                         .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                        Text(player.buffering ? "Загружаю с ПК…" : t.artist).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(t.title).font(.tv(14, .semibold)).lineLimit(1)
+                        Text(player.buffering ? "Загружаю с ПК…" : t.artist).font(.tv(12.5)).foregroundStyle(Palette.muted).lineLimit(1)
                     }
                     Spacer(minLength: 6)
                     Button { store.toggleLike(t) } label: {
                         Image(systemName: store.isLiked(t) ? "heart.fill" : "heart")
-                            .font(.system(size: 20)).foregroundStyle(store.isLiked(t) ? accent : Palette.text)
+                            .font(.tv(20)).foregroundStyle(store.isLiked(t) ? accent : Palette.text)
                             .frame(width: 40, height: 40)
                     }
                     Button { player.toggle() } label: {
@@ -186,7 +186,7 @@ struct PlayButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: playing ? "pause.fill" : "play.fill")
-                .font(.system(size: size * 0.42, weight: .bold))
+                .font(.tv(size * 0.42, .bold))
                 .foregroundStyle(.black)
                 .offset(x: playing ? 0 : size * 0.03)
                 .frame(width: size, height: size)
@@ -201,7 +201,7 @@ struct ErrorBanner: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "wifi.exclamationmark")
-            Text(text).font(.system(size: 13)).lineLimit(2)
+            Text(text).font(.tv(13)).lineLimit(2)
         }
         .foregroundStyle(Palette.text)
         .padding(12)

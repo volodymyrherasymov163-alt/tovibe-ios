@@ -17,28 +17,26 @@ struct SettingsView: View {
                 HStack {
                     Circle().fill(server.online ? Color.green : Color.orange).frame(width: 9, height: 9)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(server.online ? "ПК на связи" : "ПК не отвечает").font(.system(size: 15, weight: .semibold))
-                        Text(server.pcName.isEmpty ? "Tovibe на ПК" : server.pcName).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+                        Text(server.online ? "ПК на связи" : "ПК не отвечает").font(.tv(15, .semibold))
+                        Text(server.pcName.isEmpty ? "Tovibe на ПК" : server.pcName).font(.tv(12.5)).foregroundStyle(Palette.muted)
                     }
                     Spacer()
                     Button("Проверить") { Task { await server.connect(); await store.refresh() } }
                 }
                 if server.online {
                     Label(server.spotify ? "Каталог подключён" : "Каталог не подключён — войди в аккаунт на ПК", systemImage: server.spotify ? "checkmark.circle" : "exclamationmark.circle")
-                        .font(.system(size: 13.5)).foregroundStyle(Palette.muted)
+                        .font(.tv(13.5)).foregroundStyle(Palette.muted)
                 }
             } header: { Text("Компьютер") }
 
             Section {
-                Toggle(isOn: $player.eqOn) {
+                NavigationLink { EqView() } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Эквалайзер и коррекция наушников")
-                        Text(player.correction.map { "\(player.output): \($0)" } ?? "\(player.output): профиля нет")
-                            .font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+                        Text("Эквалайзер")
+                        Text(player.correction.map { "\(player.output): AutoEQ \($0)" } ?? "\(player.output): \(player.eqOn ? "без коррекции" : "выключен")")
+                            .font(.tv(12.5)).foregroundStyle(Palette.muted)
                     }
                 }
-                Text("Наушники узнаются сами по названию. Профиль берётся из базы AutoEQ на ПК, туда же добавляются твои полосы эквалайзера с ПК.")
-                    .font(.system(size: 12.5)).foregroundStyle(Palette.muted)
             } header: { Text("Звук") }
 
             Section {
@@ -106,9 +104,9 @@ struct PairView: View {
         VStack(spacing: 0) {
             Spacer()
             AppLogo().frame(width: 96, height: 96)
-            Text("Tovibe").font(.system(size: 34, weight: .heavy)).tracking(-1).padding(.top, 18)
+            Text("Tovibe").font(.tv(34, .heavy)).tracking(-1).padding(.top, 18)
             Text("Музыка с твоего ПК — где угодно")
-                .font(.system(size: 15)).foregroundStyle(Palette.muted).padding(.top, 6)
+                .font(.tv(15)).foregroundStyle(Palette.muted).padding(.top, 6)
             VStack(alignment: .leading, spacing: 12) {
                 step(1, "На ПК открой Tovibe → «Аккаунты и импорт» → «Подключить телефон».")
                 step(2, "Нажми кнопку ниже и наведи камеру на код.")
@@ -118,14 +116,14 @@ struct PairView: View {
             .padding(.horizontal, 28)
             Spacer()
             if let status {
-                Text(status).font(.system(size: 13.5)).foregroundStyle(Palette.muted).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.bottom, 12)
+                Text(status).font(.tv(13.5)).foregroundStyle(Palette.muted).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.bottom, 12)
             }
             Button { scanning = true } label: {
                 HStack {
                     if busy { ProgressView().tint(.black) } else { Image(systemName: "qrcode.viewfinder") }
                     Text("Отсканировать код")
                 }
-                .font(.system(size: 17, weight: .bold))
+                .font(.tv(17, .bold))
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity).frame(height: 54)
                 .background(Capsule().fill(accent))
@@ -136,7 +134,7 @@ struct PairView: View {
             Button("Вставить код из буфера") {
                 if let s = UIPasteboard.general.string { use(s) } else { status = "В буфере ничего нет" }
             }
-            .font(.system(size: 15, weight: .semibold))
+            .font(.tv(15, .semibold))
             .foregroundStyle(Palette.text)
             .padding(.vertical, 18)
         }
@@ -153,9 +151,9 @@ struct PairView: View {
 
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(n)").font(.system(size: 13, weight: .bold)).foregroundStyle(.black)
+            Text("\(n)").font(.tv(13, .bold)).foregroundStyle(.black)
                 .frame(width: 22, height: 22).background(Circle().fill(Palette.text))
-            Text(text).font(.system(size: 14.5)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.tv(14.5)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -236,7 +234,7 @@ struct ScannerSheet: View {
                 RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.9), lineWidth: 3).frame(width: 250, height: 250)
                 Spacer()
                 Text(denied ? "Нет доступа к камере. Разреши в Настройках → Tovibe → Камера, или вставь код из буфера." : "Наведи на код на экране ПК")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                    .font(.tv(15, .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
                     .padding(14).background(Capsule().fill(.black.opacity(0.55))).padding(.bottom, 40).padding(.horizontal, 20)
             }
         }

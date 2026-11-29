@@ -16,6 +16,8 @@ xcodebuild -project Tovibe.xcodeproj -scheme Tovibe -configuration Debug \
 grep -E "error:" sim.log | sort -u | head -60
 test -d build/sim/Build/Products/Debug-iphonesimulator/Tovibe.app || { echo "SIMULATOR BUILD FAILED"; exit 1; }
 
+# simulator + screenshots only when asked ("[shots]" in the commit message): saves ~6 min
+if [ "${SHOTS:-1}" = "1" ]; then
 UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
@@ -36,6 +38,7 @@ for s in pair home library search now lyrics eq; do
   sleep 7
   xcrun simctl io "$UDID" screenshot "shots/$s.png"
 done
+fi
 
 xcodebuild -project Tovibe.xcodeproj -scheme Tovibe -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dev \

@@ -142,3 +142,31 @@ struct EqOut: Codable, Hashable {
 struct ApiErrorBody: Codable {
     let error: String
 }
+
+/// Something in the account's library or on its home page.
+struct LibItem: Codable, Hashable, Identifiable {
+    let kind: String      // playlist | album | artist | liked
+    let id: String
+    let name: String
+    let subtitle: String
+    let image: String?
+    let color: String?
+    let pinned: Bool
+    let count: UInt64?
+    let local: Int64?
+
+    var isArtist: Bool { kind == "artist" }
+    var uid: String { kind + ":" + id }
+}
+
+struct HomeSection: Codable, Hashable {
+    let kind: String      // grid | spotlight | shelf
+    let title: String
+    let header: LibItem?
+    let items: [LibItem]
+}
+
+struct SpPlaylist: Codable {
+    let id: String
+    let tracks: [Hit]
+}

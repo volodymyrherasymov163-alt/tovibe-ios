@@ -130,7 +130,7 @@ struct AlbumView: View {
     }
 }
 
-struct LibraryView: View {
+struct LocalLibraryView: View {
     @EnvironmentObject var store: Store
     @State private var mode = 0
 

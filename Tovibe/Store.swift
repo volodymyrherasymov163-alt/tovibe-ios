@@ -12,18 +12,30 @@ final class Store: ObservableObject {
     @Published private(set) var liked: Set<Int64> = []
     @Published private(set) var loading = false
     @Published var error: String?
+    /// The account's library and home page, as the PC sees them (cached for offline).
+    @Published private(set) var account: [LibItem] = []
+    @Published private(set) var home: [HomeSection] = []
 
-    private var file: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("library.json")
+    private var dir: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
+    private var file: URL { dir.appendingPathComponent("library.json") }
 
     init() {
         if Server.shared.demo {
             apply(Demo.library)
+            account = Demo.account
+            home = Demo.home
             return
         }
         if let d = try? Data(contentsOf: file), let l = try? JSONDecoder().decode(Library.self, from: d) {
             apply(l)
+        }
+        if let d = try? Data(contentsOf: dir.appendingPathComponent("account.json")), let a = try? JSONDecoder().decode([LibItem].self, from: d) {
+            account = a
+        }
+        if let d = try? Data(contentsOf: dir.appendingPathComponent("home.json")), let h = try? JSONDecoder().decode([HomeSection].self, from: d) {
+            home = h
         }
     }
 
@@ -47,7 +59,27 @@ final class Store: ObservableObject {
         } catch {
             self.error = error.localizedDescription
         }
+        // the account's library and home (needs the PC to be logged in; fine if not)
+        async let lib: Data? = try? Server.shared.data("api/sp/library")
+        async let hm: Data? = try? Server.shared.data("api/sp/home")
+        let (ld, hd) = await (lib, hm)
+        if let ld, let a = try? JSONDecoder().decode([LibItem].self, from: ld) {
+            account = a
+            try? ld.write(to: dir.appendingPathComponent("account.json"), options: .atomic)
+        }
+        if let hd, let h = try? JSONDecoder().decode([HomeSection].self, from: hd) {
+            home = h
+            try? hd.write(to: dir.appendingPathComponent("home.json"), options: .atomic)
+        }
     }
+
+    /// Tovibe playlists that aren't in the account's library (mixes, top of the month…)
+    var extraPlaylists: [Playlist] {
+        let mapped = Set(account.compactMap(\.local))
+        return lib.playlists.filter { !mapped.contains($0.id) }
+    }
+
+    func playlist(_ id: Int64) -> Playlist? { lib.playlists.first { $0.id == id } }
 
     func track(_ id: Int64) -> Track? { byId[id] }
     func tracks(_ ids: [Int64]) -> [Track] { ids.compactMap { byId[$0] } }

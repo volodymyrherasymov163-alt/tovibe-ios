@@ -39,6 +39,32 @@ enum Demo {
         )
     }()
 
+    static func item(_ kind: String, _ id: String, _ name: String, _ sub: String, pinned: Bool = false, local: Int64? = nil) -> LibItem {
+        LibItem(kind: kind, id: id, name: name, subtitle: sub, image: nil, color: nil, pinned: pinned, count: nil, local: local)
+    }
+
+    static let account: [LibItem] = [
+        item("playlist", "p1", "мой список", "Плейлист • XOMYK", pinned: true, local: 6),
+        item("artist", "a1", "zhanulka", "Исполнитель"),
+        item("artist", "a2", "Nikow", "Исполнитель"),
+        item("liked", "liked", "Любимые треки", "Плейлист • 164"),
+        item("playlist", "p2", "2 трека", "Плейлист • XOMYK"),
+        item("playlist", "p3", "Мои", "Плейлист • XOMYK", local: 5),
+        item("album", "al1", "POX VAWË 0.5", "Альбом • OG Buda"),
+        item("playlist", "p4", "Па приколу", "Плейлист • XOMYK"),
+        item("album", "al2", "Скучаю, Но Работаю", "Альбом • OG Buda"),
+        item("album", "al3", "SZN", "Альбом • OG Buda"),
+    ]
+
+    static let home: [HomeSection] = [
+        HomeSection(kind: "grid", title: "", header: nil, items: Array(account.prefix(8))),
+        HomeSection(kind: "spotlight", title: "Basta", header: item("artist", "a3", "Basta", "Исполнитель"),
+                    items: [item("album", "al4", "По краю", "Сингл • MONA, Basta")]),
+        HomeSection(kind: "shelf", title: "Специально для XOMYK", header: nil,
+                    items: (1...6).map { item("playlist", "m\($0)", "Микс дня \($0)", "Плейлист") }),
+        HomeSection(kind: "shelf", title: "Слушать снова", header: nil, items: Array(account.suffix(4))),
+    ]
+
     @MainActor static func prepare() {
         if ["now", "home", "library", "search", "playlist", "settings"].contains(screen) {
             Player.shared.demo(Array(library.tracks.prefix(9)), index: 0, at: 64)

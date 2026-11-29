@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct HomeView: View {
+struct LocalHomeView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var player: Player
     @EnvironmentObject var server: Server

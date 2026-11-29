@@ -117,6 +117,11 @@ final class Server: ObservableObject {
             }
             if let f = found {
                 let (url, h) = f
+                // learn the PC's other addresses (e.g. Tailscale when paired at home)
+                if let fresh = h.urls, !fresh.isEmpty {
+                    let merged = fresh + p.urls.filter { !fresh.contains($0) }
+                    if merged != p.urls { self.pairing = Pairing(urls: merged, token: p.token) }
+                }
                 self.base = url
                 self.pcName = h.pc
                 self.spotify = h.spotify

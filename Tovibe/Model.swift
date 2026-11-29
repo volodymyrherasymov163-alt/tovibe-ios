@@ -48,6 +48,7 @@ struct Hello: Codable {
     let pc: String
     let tracks: Int
     let spotify: Bool
+    var urls: [String]?
 }
 
 /// A catalog track (what Spotify knows), as the PC sends it back.

@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var used: Int64 = 0
     @State private var count = 0
     @State private var confirmUnpair = false
+    @State private var rescan = false
 
     var body: some View {
         List {
@@ -71,7 +72,10 @@ struct SettingsView: View {
             } header: { Text("Цвет") }
 
             Section {
+                Button("Отсканировать код ПК заново") { rescan = true }
                 Button("Отвязать от ПК", role: .destructive) { confirmUnpair = true }
+            } footer: {
+                Text("Если ПК не находится вне дома: открой на ПК «Подключить телефон» и отсканируй код ещё раз.")
             }
         }
         .listStyle(.insetGrouped)
@@ -80,6 +84,15 @@ struct SettingsView: View {
         .navigationTitle("Настройки")
         .task { await refreshCache() }
         .onChange(of: cacheGB) { _ in Task { await AudioCache.shared.trim(); await refreshCache() } }
+        .sheet(isPresented: $rescan) {
+            ScannerSheet { code in
+                rescan = false
+                if let p = Pairing.parse(code) {
+                    server.pairing = p
+                    Task { await server.connect(); await store.refresh() }
+                }
+            }
+        }
         .confirmationDialog("Телефон забудет этот ПК. Чтобы снова слушать, отсканируй код ещё раз.", isPresented: $confirmUnpair, titleVisibility: .visible) {
             Button("Отвязать", role: .destructive) { server.unpair() }
         }

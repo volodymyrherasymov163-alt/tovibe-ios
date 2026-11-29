@@ -5,7 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject var server: Server
     @EnvironmentObject var player: Player
     @EnvironmentObject var store: Store
-    @AppStorage("accent") private var accentKey = "violet"
+    @AppStorage("accent") private var accentKey = "white"
     @AppStorage("cacheGB") private var cacheGB = 4
     @State private var used: Int64 = 0
     @State private var count = 0

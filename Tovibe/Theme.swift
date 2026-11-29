@@ -35,7 +35,7 @@ enum Palette {
 
 /// Accent color as an environment value (chosen in Settings).
 private struct AccentKey: EnvironmentKey {
-    static let defaultValue = Palette.accent("violet")
+    static let defaultValue = Palette.accent("white")
 }
 extension EnvironmentValues {
     var accent: Color {

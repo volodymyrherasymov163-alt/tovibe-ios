@@ -5,7 +5,7 @@ struct TovibeApp: App {
     @StateObject private var server = Server.shared
     @StateObject private var store = Store.shared
     @StateObject private var player = Player.shared
-    @AppStorage("accent") private var accentKey = "violet"
+    @AppStorage("accent") private var accentKey = "white"
     @Environment(\.scenePhase) private var phase
 
     init() {

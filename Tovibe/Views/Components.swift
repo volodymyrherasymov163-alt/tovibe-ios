@@ -120,6 +120,7 @@ struct Card<Art: View>: View {
 
 /// The bar above the tabs: what's playing, tap to open.
 struct MiniPlayer: View {
+    var glass = false
     let open: () -> Void
     @EnvironmentObject var player: Player
     @EnvironmentObject var store: Store
@@ -166,10 +167,10 @@ struct MiniPlayer: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color(hex: 0x2a2236))
-                    .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
+                    .fill(glass ? Color.clear : Color(hex: 0x2a2236))
+                    .shadow(color: .black.opacity(glass ? 0 : 0.5), radius: 12, y: 4)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: glass ? 30 : 8, style: .continuous))
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
         }

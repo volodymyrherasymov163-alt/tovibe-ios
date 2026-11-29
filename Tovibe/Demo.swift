@@ -65,8 +65,12 @@ enum Demo {
         HomeSection(kind: "shelf", title: "Слушать снова", header: nil, items: Array(account.suffix(4))),
     ]
 
+    static let lyrics = Lyrics(synced: true, lines: (0..<24).map { i in
+        LyricLine(t: UInt64(i * 4000), text: ["Ночной город шепчет мне", "Огни уходят в небо", "Я снова не один", "Кто-то ждёт меня там", "Где кончается дорога"][i % 5])
+    }, provider: "Musixmatch")
+
     @MainActor static func prepare() {
-        if ["now", "home", "library", "search", "playlist", "settings"].contains(screen) {
+        if ["now", "home", "library", "search", "playlist", "settings", "lyrics", "eq"].contains(screen) {
             Player.shared.demo(Array(library.tracks.prefix(9)), index: 0, at: 64)
         }
     }

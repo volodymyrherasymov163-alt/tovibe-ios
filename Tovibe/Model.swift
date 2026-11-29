@@ -170,3 +170,26 @@ struct SpPlaylist: Codable {
     let id: String
     let tracks: [Hit]
 }
+
+struct LyricLine: Codable, Hashable {
+    let t: UInt64
+    let text: String
+}
+
+/// Lyrics from the PC (Spotify's synced ones, or LRCLIB).
+struct Lyrics: Codable, Hashable {
+    let synced: Bool
+    let lines: [LyricLine]
+    let provider: String
+
+    /// The line being sung at `ms` (-1 before the first).
+    func index(at ms: Double) -> Int {
+        guard synced else { return -1 }
+        var lo = 0, hi = lines.count - 1, ans = -1
+        while lo <= hi {
+            let m = (lo + hi) / 2
+            if Double(lines[m].t) <= ms { ans = m; lo = m + 1 } else { hi = m - 1 }
+        }
+        return ans
+    }
+}

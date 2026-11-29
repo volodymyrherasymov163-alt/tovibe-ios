@@ -39,6 +39,9 @@ final class Player: ObservableObject {
     var correction: String? { peq.enabled && peq.autoeq ? headphoneProfile?.name : nil }
     var eqOn: Bool { peq.enabled }
     @Published var error: String?
+    @Published private(set) var lyrics: Lyrics?
+    @Published private(set) var lyricsLoading = false
+    private var lyricsFor: Int64?
 
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var duration: Double { current?.duration ?? 0 }
@@ -588,6 +591,7 @@ final class Player: ObservableObject {
         ]
         if artworkFor == t.id, let a = artwork { info[MPMediaItemPropertyArtwork] = a }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        if lyricsFor != t.id { loadLyrics(t) }
         if artworkFor != t.id {
             artworkFor = t.id
             artwork = nil
@@ -602,6 +606,31 @@ final class Player: ObservableObject {
         }
     }
 
+    private func loadLyrics(_ t: Track) {
+        lyricsFor = t.id
+        lyrics = nil
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("lyrics", isDirectory: true)
+        let file = dir.appendingPathComponent("\(t.id).json")
+        if let d = try? Data(contentsOf: file), let l = try? JSONDecoder().decode(Lyrics.self, from: d) {
+            lyrics = l
+            return
+        }
+        if Server.shared.demo {
+            lyrics = Demo.lyrics
+            return
+        }
+        lyricsLoading = true
+        Task {
+            defer { if lyricsFor == t.id { lyricsLoading = false } }
+            guard let d = try? await Server.shared.data("api/lyrics/\(t.id)"), lyricsFor == t.id else { return }
+            if let l = try? JSONDecoder().decode(Lyrics.self, from: d) {
+                lyrics = l
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                try? d.write(to: file)
+            }
+        }
+    }
+
     // MARK: - demo (simulator screenshots)
 
     func demo(_ tracks: [Track], index i: Int, at t: Double) {
@@ -612,5 +641,6 @@ final class Player: ObservableObject {
         playing = true
         context = "Любимые треки"
         output = "AirPods Pro"
+        if let t = current { loadLyrics(t) }
     }
 }

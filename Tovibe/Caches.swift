@@ -34,8 +34,9 @@ actor AudioCache {
         }
         if let t = inflight[id] { return try await t.value }
         let dir = self.dir
-        // Opus comes as it is (in CAF) unless this iPhone turned out not to read it
-        let caf = !UserDefaults.standard.bool(forKey: "noCaf")
+        // Opus in CAF would be lossless, but AVAudioFile can't decode it (checked on
+        // macOS/iOS 18): the PC sends AAC 256 instead
+        let caf = UserDefaults.standard.bool(forKey: "tryCaf")
         let t = Task<URL, Error> {
             let (tmp, ext) = try await Server.shared.download("api/audio/\(id)", query: caf ? [URLQueryItem(name: "fmt", value: "caf")] : [])
             let dest = dir.appendingPathComponent("\(id).\(["mp3", "caf"].contains(ext) ? ext : "m4a")")

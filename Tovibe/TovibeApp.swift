@@ -9,6 +9,16 @@ struct TovibeApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 128 << 20)
+        // iOS 26+: the system's Liquid Glass bars; earlier: our dark blurred ones
+        if #unavailable(iOS 26.0) { Self.classicBars() }
+        let titleFont = UIFont(name: "Onest-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        let largeFont = UIFont(name: "Onest-ExtraBold", size: 32) ?? .boldSystemFont(ofSize: 32)
+        UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.white, .font: titleFont]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.white, .font: largeFont]
+    }
+
+    static func classicBars() {
         let tab = UITabBarAppearance()
         tab.configureWithDefaultBackground()
         tab.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
@@ -35,7 +45,6 @@ struct TovibeApp: App {
             return a
         }()
         UINavigationBar.appearance().scrollEdgeAppearance = nav
-        URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 128 << 20)
     }
 
     var body: some Scene {
@@ -90,7 +99,8 @@ struct MainView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var server: Server
     @State private var tab = Demo.screen == "search" ? 1 : (["library", "playlist"].contains(Demo.screen) ? 2 : 0)
-    @State private var showNow = Demo.screen == "now"
+    @State private var showNow = ["now", "lyrics"].contains(Demo.screen)
+    @State private var showEqDemo = Demo.screen == "eq"
 
     var body: some View {
         TabView(selection: $tab) {
@@ -104,17 +114,11 @@ struct MainView: View {
                 .tabItem { Label("Медиатека", systemImage: "square.stack.fill") }
                 .tag(2)
         }
-        .overlay(alignment: .bottom) {
-            if player.current != nil {
-                MiniPlayer { showNow = true }
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 53)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
+        .modifier(MiniPlayerPlacement(showNow: $showNow))
         .fullScreenCover(isPresented: $showNow) {
             NowPlayingView()
         }
+        .sheet(isPresented: $showEqDemo) { NavigationStack { EqView() } }
         .task {
             if !server.demo {
                 await server.connect()
@@ -127,6 +131,50 @@ struct MainView: View {
 /// Room at the bottom of scrolling screens for the mini player.
 extension View {
     func miniPlayerInset() -> some View {
-        safeAreaInset(edge: .bottom) { Color.clear.frame(height: 72) }
+        safeAreaInset(edge: .bottom) { Color.clear.frame(height: usesGlassAccessory ? 0 : 72) }
     }
+}
+
+/// Where the mini player lives: in the Liquid Glass accessory above the tab
+/// bar on iOS 26+ (like Apple Music), floating over the content before.
+struct MiniPlayerPlacement: ViewModifier {
+    @Binding var showNow: Bool
+    @EnvironmentObject var player: Player
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if player.current != nil {
+                content
+                    .tabViewBottomAccessory { MiniPlayer(glass: true) { showNow = true } }
+                    .tabBarMinimizeBehavior(.onScrollDown)
+            } else {
+                content
+            }
+        } else {
+            classic(content)
+        }
+        #else
+        classic(content)
+        #endif
+    }
+
+    private func classic(_ content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            if player.current != nil {
+                MiniPlayer { showNow = true }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 53)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+    }
+}
+
+/// On iOS 26+ the system leaves room for the accessory; before, we do.
+var usesGlassAccessory: Bool {
+    #if compiler(>=6.2)
+    if #available(iOS 26.0, *) { return true }
+    #endif
+    return false
 }

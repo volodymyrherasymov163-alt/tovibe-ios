@@ -3,6 +3,10 @@
 # Used by GitHub Actions and Codemagic alike.
 set -uo pipefail
 brew install xcodegen >/dev/null 2>&1 || true
+# newest Xcode on the runner (Xcode 26 = iOS 26 SDK = Liquid Glass)
+ls -d /Applications/Xcode*.app
+X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+[ -n "$X" ] && sudo xcode-select -s "$X"
 xcodegen generate || exit 1
 xcodebuild -version
 
@@ -15,14 +19,19 @@ test -d build/sim/Build/Products/Debug-iphonesimulator/Tovibe.app || { echo "SIM
 UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
-c=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro' in x['name'] and x['name'].startswith('iPhone')]
-print(c[-1]['udid'])")
+import re
+def ver(k):
+    m=re.search(r'iOS-(\d+)-(\d+)', k); return (int(m.group(1)), int(m.group(2))) if m else (0,0)
+keys=sorted([k for k in d if 'iOS' in k and d[k]], key=ver)
+c=[x for x in d[keys[-1]] if x['name'].startswith('iPhone') and 'Pro' in x['name']] or d[keys[-1]]
+print(c[0]['udid'])")
+echo "simulator runtime: $(xcrun simctl list runtimes | grep iOS | tail -1)"
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
 xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/Tovibe.app
 mkdir -p shots
-for s in pair home library playlist search now settings; do
+for s in pair home library search now lyrics eq; do
   xcrun simctl launch --terminate-running-process "$UDID" app.tovibe.player -demo 1 -screen "$s"
   sleep 7
   xcrun simctl io "$UDID" screenshot "shots/$s.png"

@@ -286,7 +286,8 @@ struct LibraryView: View {
             Text(t).font(.tv(13.5, .medium))
                 .foregroundStyle(filter == k ? .black : Palette.text)
                 .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(Capsule().fill(filter == k ? accent : Palette.hover))
+                .background(Capsule().fill(filter == k ? accent : Color.clear))
+                .glassOrMaterial(Capsule())
         }
     }
 

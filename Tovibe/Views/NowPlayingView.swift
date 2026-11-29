@@ -12,25 +12,37 @@ struct NowPlayingView: View {
     @State private var showQueue = false
     @State private var showEq = false
 
+    @State private var showLyrics = Demo.screen == "lyrics"
+    @State private var tintUI: UIColor?
+
     var body: some View {
         GeometryReader { geo in
             if let t = player.current {
-                VStack(spacing: 0) {
-                    header
-                    Spacer(minLength: 12)
-                    CoverView(source: t.cover ? .track(t.id) : nil, seed: t.album + t.artist, corner: 8)
-                        .frame(width: geo.size.width - 48, height: geo.size.width - 48)
-                        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
-                        .scaleEffect(player.playing ? 1 : 0.9)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: player.playing)
-                    Spacer(minLength: 12)
-                    titleRow(t)
-                    progress(t).padding(.top, 18)
-                    controls.padding(.top, 10)
-                    footer.padding(.top, 18)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        VStack(spacing: 0) {
+                            header
+                            Spacer(minLength: 12)
+                            CoverView(source: t.cover ? .track(t.id) : nil, seed: t.album + t.artist, corner: 10)
+                                .frame(width: geo.size.width - 48, height: geo.size.width - 48)
+                                .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+                                .scaleEffect(player.playing ? 1 : 0.9)
+                                .animation(.spring(response: 0.45, dampingFraction: 0.75), value: player.playing)
+                                .gesture(dismissDrag)
+                            Spacer(minLength: 12)
+                            titleRow(t)
+                            progress(t).padding(.top, 18)
+                            controls.padding(.top, 10)
+                            footer.padding(.top, 18)
+                        }
+                        .frame(height: geo.size.height)
+                        // below the player, like Spotify: lyrics preview
+                        LyricsCard(color: lyricColor) { showLyrics = true }
+                            .padding(.top, 4)
+                            .padding(.bottom, 40)
+                    }
+                    .padding(.horizontal, 24)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 12)
             }
         }
         .background(
@@ -39,18 +51,23 @@ struct NowPlayingView: View {
                 .animation(.easeInOut(duration: 0.6), value: tint)
         )
         .offset(y: max(drag, 0))
-        .gesture(
-            DragGesture(minimumDistance: 12)
-                .onChanged { v in if v.translation.height > 0 && abs(v.translation.width) < v.translation.height { drag = v.translation.height } }
-                .onEnded { v in
-                    if v.translation.height > 140 || v.predictedEndTranslation.height > 320 { dismiss() }
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { drag = 0 }
-                }
-        )
         .task(id: player.current?.id) { await pickTint() }
         .sheet(isPresented: $showQueue) { QueueView().presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showEq) { NavigationStack { EqView() }.presentationDetents([.large]) }
+        .fullScreenCover(isPresented: $showLyrics) { LyricsScreen(color: lyricColor) }
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
+    }
+
+    /// Lyrics background from the cover we show (Spotify's own colors belong to its release).
+    private var lyricColor: Color { lyricBackground(tintUI) }
+
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { v in if v.translation.height > 0 && abs(v.translation.width) < v.translation.height { drag = v.translation.height } }
+            .onEnded { v in
+                if v.translation.height > 140 || v.predictedEndTranslation.height > 320 { dismiss() }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { drag = 0 }
+            }
     }
 
     private var header: some View {
@@ -183,9 +200,11 @@ struct NowPlayingView: View {
     private func pickTint() async {
         guard let t = player.current, t.cover, let img = await Covers.shared.image(.track(t.id)), let c = img.averageColor else {
             tint = Color(hex: 0x3a2b58)
+            tintUI = nil
             return
         }
         tint = c
+        tintUI = img.averageUIColor
     }
 }
 
@@ -213,6 +232,16 @@ extension UIImage {
         UIColor(red: r / n, green: g / n, blue: b / n, alpha: 1).getHue(&hue, saturation: &sat, brightness: &bri, alpha: &a)
         // keep it deep enough for white text
         return Color(hue: Double(hue), saturation: Double(min(sat * 1.15, 0.85)), brightness: Double(min(max(bri, 0.25), 0.5)))
+    }
+
+    var averageUIColor: UIColor? {
+        guard let cg = cgImage else { return nil }
+        var px = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return UIColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
     }
 }
 

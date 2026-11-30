@@ -24,6 +24,9 @@ struct SettingsView: View {
                     Spacer()
                     Button("Проверить") { Task { await server.connect(); await store.refresh() } }
                 }
+                if !server.online {
+                    ForEach(server.problems, id: \.self) { Text($0).font(.tv(12.5)).foregroundStyle(.orange) }
+                }
                 if server.online && server.isOwner {
                     Label(server.spotify ? "Каталог подключён" : "Каталог не подключён — войди в аккаунт на ПК", systemImage: server.spotify ? "checkmark.circle" : "exclamationmark.circle")
                         .font(.tv(13.5)).foregroundStyle(Palette.muted)

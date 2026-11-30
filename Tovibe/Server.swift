@@ -54,6 +54,8 @@ final class Server: ObservableObject {
     /// Whose account this phone is in ("Ты" = the PC's owner)
     @Published private(set) var userName = ""
     @Published private(set) var isOwner = true
+    /// Why the last search for the PC failed, per address (shown in Settings)
+    @Published private(set) var problems: [String] = []
 
     private var base: URL?
     private var connecting: Task<Bool, Never>?
@@ -67,7 +69,8 @@ final class Server: ObservableObject {
     }()
     private let probe: URLSession = {
         let c = URLSessionConfiguration.ephemeral
-        c.timeoutIntervalForRequest = 4
+        // through Tailscale's relay the first answer can take several seconds
+        c.timeoutIntervalForRequest = 15
         c.waitsForConnectivity = false
         return URLSession(configuration: c)
     }()
@@ -98,26 +101,37 @@ final class Server: ObservableObject {
             guard let self else { return false }
             defer { self.connecting = nil }
             guard let p = self.pairing else { return false }
-            let found: (URL, Hello)? = await withTaskGroup(of: (URL, Hello)?.self) { g in
+            var why: [String] = []
+            let found: (URL, Hello)? = await withTaskGroup(of: ((URL, Hello)?, String?).self) { g in
                 for u in p.urls {
                     guard let url = URL(string: u) else { continue }
                     g.addTask { [probe = self.probe] in
                         var rq = URLRequest(url: url.appendingPathComponent("api/hello"))
                         rq.setValue("Bearer \(p.token)", forHTTPHeaderField: "Authorization")
-                        guard let res = try? await probe.data(for: rq) else { return nil }
-                        let (d, r) = res
-                        guard (r as? HTTPURLResponse)?.statusCode == 200,
-                              let h = try? JSONDecoder().decode(Hello.self, from: d) else { return nil }
-                        return (url, h)
+                        let host = url.host ?? u
+                        do {
+                            let (d, r) = try await probe.data(for: rq)
+                            let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+                            guard code == 200 else { return (nil, "\(host): ПК ответил \(code)\(code == 401 ? " — ключ не подходит, отсканируй код заново" : "")") }
+                            guard let h = try? JSONDecoder().decode(Hello.self, from: d) else { return (nil, "\(host): непонятный ответ") }
+                            return ((url, h), nil)
+                        } catch {
+                            let e = error as NSError
+                            return (nil, "\(host): \(e.localizedDescription) (\(e.code))")
+                        }
                     }
                 }
                 // prefer the first address in the list (Tailscale) when several answer
                 var all: [(URL, Hello)] = []
-                for await x in g { if let x { all.append(x) } }
+                for await (x, w) in g {
+                    if let x { all.append(x) }
+                    if let w { why.append(w) }
+                }
                 return all.min { a, b in
                     (p.urls.firstIndex(of: a.0.absoluteString) ?? 99) < (p.urls.firstIndex(of: b.0.absoluteString) ?? 99)
                 }
             }
+            self.problems = found == nil ? why.sorted() : []
             if let f = found {
                 let (url, h) = f
                 // learn the PC's other addresses (e.g. Tailscale when paired at home)

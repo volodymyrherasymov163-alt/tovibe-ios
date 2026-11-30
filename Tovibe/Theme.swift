@@ -99,10 +99,10 @@ struct CoverView: View {
 
     var body: some View {
         ZStack {
+            Rectangle().fill(seedGradient(seed))
             if let img {
-                Image(uiImage: img).resizable().scaledToFill()
+                Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill() }
             } else {
-                Rectangle().fill(seedGradient(seed))
                 Image(systemName: "music.note").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white.opacity(0.35))
             }
         }

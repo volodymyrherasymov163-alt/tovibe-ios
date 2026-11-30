@@ -127,6 +127,11 @@ struct HitRow: View {
                         if hit.kept {
                             Image(systemName: "arrow.down.circle.fill").font(.system(size: 11)).foregroundStyle(accent)
                         }
+                        if let from = hit.from {
+                            Text(from).font(.tv(10, .semibold)).foregroundStyle(Palette.text).fixedSize()
+                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.14)))
+                        }
                         Text(hit.artistLine).font(.tv(13.5)).foregroundStyle(failed ? .red : Palette.muted).lineLimit(1)
                     }
                 }
@@ -259,7 +264,7 @@ struct ArtistView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(list.prefix(20)) { al in
                         NavigationLink { CatalogAlbumView(id: al.id, name: al.name) } label: {
-                            Card(title: al.name, subtitle: al.year.map(String.init) ?? "") {
+                            Card(title: al.name, subtitle: [al.year.map(String.init), al.id.hasPrefix("sc-") ? "SoundCloud" : nil].compactMap { $0 }.joined(separator: " · ")) {
                                 CoverView(source: al.cover.map { Covers.Source.web($0) }, seed: al.name)
                             }
                         }

@@ -78,6 +78,8 @@ struct Hit: Codable, Hashable, Identifiable {
         SpTrack(id: id, title: title, artists: artists, duration_ms: duration_ms, album: album, cover_url: cover_url, explicit: explicit)
     }
     var artistLine: String { artists.joined(separator: ", ") }
+    /// Where it was found, if not in the Spotify catalog.
+    var from: String? { id.hasPrefix("sc:") ? "SoundCloud" : id.hasPrefix("yt:") ? "YouTube" : nil }
 }
 
 struct AlbumHit: Codable, Hashable, Identifiable {

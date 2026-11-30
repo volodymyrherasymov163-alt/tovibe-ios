@@ -45,6 +45,13 @@ final class Store: ObservableObject {
         lib = l
         byId = Dictionary(l.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         liked = Set(l.liked)
+        syncAudio(l.tracks)
+    }
+
+    /// Copies of audio that was replaced on the PC are thrown away.
+    private func syncAudio(_ ts: [Track]) {
+        let revs = Dictionary(ts.map { ($0.id, $0.rev ?? "") }, uniquingKeysWith: { a, _ in a })
+        Task { await AudioCache.shared.sync(revs) }
     }
 
     func refresh() async {
@@ -157,6 +164,7 @@ final class Store: ObservableObject {
             if byId[t.id] == nil { lib.tracks.append(t) }
             byId[t.id] = t
         }
+        syncAudio(ts)
     }
 
     /// Catalog hits → playable tracks (the PC finds the audio).

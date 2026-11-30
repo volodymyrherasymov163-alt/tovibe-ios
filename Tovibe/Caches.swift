@@ -13,6 +13,30 @@ actor AudioCache {
     }()
     private var inflight: [Int64: Task<URL, Error>] = [:]
 
+    /// Which version of each track's audio the phone has ("" = the first one),
+    /// and which one the PC has now.
+    private lazy var have: [Int64: String] = (try? JSONDecoder().decode([Int64: String].self, from: Data(contentsOf: revFile))) ?? [:]
+    private var want: [Int64: String] = [:]
+    private var revFile: URL { dir.deletingLastPathComponent().appendingPathComponent("audio-versions.json") }
+
+    private func saveHave() {
+        if let d = try? JSONEncoder().encode(have) { try? d.write(to: revFile, options: .atomic) }
+    }
+
+    func sync(_ revs: [Int64: String]) {
+        want.merge(revs) { _, new in new }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        var changed = false
+        for id in files.compactMap({ Int64($0.prefix { $0 != "." }) }) {
+            // only tracks this answer is about
+            guard let now = revs[id], now != have[id] ?? "" else { continue }
+            remove(id)
+            have[id] = nil
+            changed = true
+        }
+        if changed { saveHave() }
+    }
+
     var limitBytes: Int64 {
         let gb = UserDefaults.standard.object(forKey: "cacheGB") as? Int ?? 4
         return Int64(gb) * 1_073_741_824
@@ -46,7 +70,12 @@ actor AudioCache {
         }
         inflight[id] = t
         defer { inflight[id] = nil }
+        let rev = want[id] ?? ""
         let u = try await t.value
+        if (have[id] ?? "") != rev {
+            have[id] = rev
+            saveHave()
+        }
         trim()
         return u
     }

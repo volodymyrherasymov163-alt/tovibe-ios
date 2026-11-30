@@ -12,6 +12,10 @@ struct Track: Codable, Identifiable, Hashable {
     var loudness: Double?
     var added_at: Int64
     var plays: Int64
+    /// Changes when the PC replaced the audio (censored or fake → the real one).
+    var rev: String? = nil
+    /// How the audio compared with other uploads: fixed, replaced, censored, same, unknown.
+    var check: String? = nil
 
     /// "OG Buda, Toxi$" → "OG Buda"
     var primaryArtist: String {

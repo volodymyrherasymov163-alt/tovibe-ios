@@ -34,6 +34,11 @@ struct TrackRow: View {
                         if store.isLiked(track) {
                             Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(accent)
                         }
+                        if track.check == "censored" {
+                            Text("цензура").font(.tv(10, .semibold)).foregroundStyle(.red).fixedSize()
+                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(.red.opacity(0.16)))
+                        }
                         Text(track.artist).font(.tv(13.5)).foregroundStyle(Palette.muted).lineLimit(1)
                     }
                 }

@@ -12,18 +12,23 @@ struct TrackRow: View {
 
     var body: some View {
         let isCurrent = player.current?.id == track.id
-        Button(action: onTap) {
+        Button { if isCurrent { player.toggle() } else { onTap() } } label: {
             HStack(spacing: 12) {
                 if let number {
-                    Text("\(number)").font(.tv(15, .medium)).monospacedDigit()
-                        .foregroundStyle(isCurrent ? accent : Palette.muted).frame(width: 26)
+                    if isCurrent && !showCover {
+                        NowBars(on: player.playing, color: accent).frame(width: 26)
+                    } else {
+                        Text("\(number)").font(.tv(15, .medium)).monospacedDigit()
+                            .foregroundStyle(isCurrent ? accent : Palette.muted).frame(width: 26)
+                    }
                 }
                 if showCover {
                     CoverView(source: track.cover ? .track(track.id) : nil, seed: track.album + track.artist)
                         .frame(width: 48, height: 48)
+                        .nowPlaying(isCurrent, on: player.playing)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(track.title).font(.tv(16, .medium))
+                    Text(track.title).font(.tv(16, isCurrent ? .bold : .medium))
                         .foregroundStyle(isCurrent ? accent : Palette.text).lineLimit(1)
                     HStack(spacing: 5) {
                         if store.isLiked(track) {
@@ -33,14 +38,14 @@ struct TrackRow: View {
                     }
                 }
                 Spacer(minLength: 8)
-                if isCurrent && player.playing {
-                    Image(systemName: "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
-                        .symbolEffectIfAvailable()
+                if isCurrent {
+                    Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(accent)
                 }
                 Text(fmtTime(track.duration)).font(.tv(13)).monospacedDigit().foregroundStyle(Palette.dim)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
+            .background(isCurrent ? Color.white.opacity(0.09) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPress())
@@ -62,12 +67,37 @@ struct TrackMenu: View {
     }
 }
 
+/// The little equalizer of the track that is playing (frozen on pause).
+struct NowBars: View {
+    let on: Bool
+    var color: Color = .white
+    private let speed: [Double] = [5.1, 7.3, 6.1, 8.2]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !on)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(0..<4, id: \.self) { i in
+                    let k = on ? 0.6 + 0.4 * sin(t * speed[i] + Double(i) * 1.7) : 0.3
+                    RoundedRectangle(cornerRadius: 1).fill(color).frame(width: 3, height: 16 * CGFloat(k))
+                }
+            }
+            .frame(height: 16, alignment: .bottom)
+        }
+        .accessibilityLabel(on ? "Играет" : "На паузе")
+    }
+}
+
 extension View {
-    @ViewBuilder func symbolEffectIfAvailable() -> some View {
-        if #available(iOS 17.0, *) {
-            self.symbolEffect(.variableColor.iterative, options: .repeating)
-        } else {
-            self
+    /// Marks a cover as the playing one.
+    func nowPlaying(_ current: Bool, on: Bool) -> some View {
+        overlay {
+            if current {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.black.opacity(0.55))
+                    NowBars(on: on)
+                }
+            }
         }
     }
 }

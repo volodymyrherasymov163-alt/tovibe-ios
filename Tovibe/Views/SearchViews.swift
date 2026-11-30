@@ -110,15 +110,17 @@ struct HitRow: View {
     @State private var failed = false
 
     var body: some View {
-        let isCurrent = hit.local != nil && player.current?.id == hit.local
+        let known = hit.local ?? store.resolved[hit.id]
+        let isCurrent = known != nil && player.current?.id == known
         Button {
-            Task { await play() }
+            if isCurrent { player.toggle() } else { Task { await play() } }
         } label: {
             HStack(spacing: 12) {
                 CoverView(source: hit.cover_url.map { Covers.Source.web($0) }, seed: (hit.album ?? "") + hit.artistLine)
                     .frame(width: 48, height: 48)
+                    .nowPlaying(isCurrent, on: player.playing)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(hit.title).font(.tv(16, .medium)).foregroundStyle(isCurrent ? accent : Palette.text).lineLimit(1)
+                    Text(hit.title).font(.tv(16, isCurrent ? .bold : .medium)).foregroundStyle(isCurrent ? accent : Palette.text).lineLimit(1)
                     HStack(spacing: 5) {
                         if hit.explicit == true {
                             Text("E").font(.tv(9, .heavy)).foregroundStyle(.black)
@@ -139,11 +141,15 @@ struct HitRow: View {
                 if busy {
                     ProgressView()
                 } else {
+                    if isCurrent {
+                        Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(accent)
+                    }
                     Text(fmtTime(Double(hit.duration_ms) / 1000)).font(.tv(13)).monospacedDigit().foregroundStyle(Palette.dim)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
+            .background(isCurrent ? Color.white.opacity(0.09) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPress())

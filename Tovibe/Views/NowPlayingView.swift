@@ -280,6 +280,7 @@ struct QueueView: View {
     private func row(_ t: Track, current: Bool) -> some View {
         HStack(spacing: 12) {
             CoverView(source: t.cover ? .track(t.id) : nil, seed: t.album + t.artist).frame(width: 40, height: 40)
+                .nowPlaying(current, on: player.playing)
             VStack(alignment: .leading, spacing: 2) {
                 Text(t.title).font(.tv(15, .medium)).foregroundStyle(current ? accent : Palette.text).lineLimit(1)
                 Text(t.artist).font(.tv(12.5)).foregroundStyle(Palette.muted).lineLimit(1)

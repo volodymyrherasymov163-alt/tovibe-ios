@@ -12,6 +12,8 @@ final class Store: ObservableObject {
     @Published private(set) var liked: Set<Int64> = []
     @Published private(set) var loading = false
     @Published var error: String?
+    /// Catalog id → library id, for hits played since the search.
+    @Published private(set) var resolved: [String: Int64] = [:]
     /// The account's library and home page, as the PC sees them (cached for offline).
     @Published private(set) var account: [LibItem] = []
     @Published private(set) var home: [HomeSection] = []
@@ -165,7 +167,10 @@ final class Store: ObservableObject {
             // the PC answers in the same order it was asked
             let got: [Track] = try await Server.shared.post("api/stream", body: missing.map { hits[$0].sp })
             upsert(got)
-            for (k, i) in missing.enumerated() where k < got.count { result[i] = got[k] }
+            for (k, i) in missing.enumerated() where k < got.count {
+                result[i] = got[k]
+                resolved[hits[i].id] = got[k].id
+            }
         }
         return result.compactMap { $0 }
     }

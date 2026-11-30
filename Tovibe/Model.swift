@@ -53,6 +53,34 @@ struct Hello: Codable {
     let tracks: Int
     let spotify: Bool
     var urls: [String]?
+    /// whose account this phone is in (the PC owner's or a friend's)
+    var user: String?
+    var owner: Bool?
+}
+
+/// This phone's account on the PC: its Spotify / SoundCloud and how bringing them over goes.
+struct MeInfo: Codable {
+    let name: String
+    let owner: Bool
+    let spotify: String?
+    let soundcloud: String?
+    let job: ImportInfo
+
+    enum CodingKeys: String, CodingKey {
+        case name, owner, spotify, soundcloud
+        case job = "import"
+    }
+}
+
+struct ImportInfo: Codable {
+    let running: Bool
+    let finished: Bool
+    let phase: String
+    let tracks: Int
+    let playlists: Int
+    let saved: Int
+    let to_save: Int
+    let errors: [String]
 }
 
 /// A catalog track (what Spotify knows), as the PC sends it back.

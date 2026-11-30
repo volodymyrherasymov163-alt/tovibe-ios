@@ -51,6 +51,9 @@ final class Server: ObservableObject {
     @Published private(set) var online = false
     @Published private(set) var pcName = ""
     @Published private(set) var spotify = false
+    /// Whose account this phone is in ("Ты" = the PC's owner)
+    @Published private(set) var userName = ""
+    @Published private(set) var isOwner = true
 
     private var base: URL?
     private var connecting: Task<Bool, Never>?
@@ -125,6 +128,8 @@ final class Server: ObservableObject {
                 self.base = url
                 self.pcName = h.pc
                 self.spotify = h.spotify
+                self.userName = h.user ?? ""
+                self.isOwner = h.owner ?? true
                 self.online = true
                 return true
             }
@@ -213,6 +218,9 @@ final class Server: ObservableObject {
         }
         throw ApiError.offline
     }
+
+    /// After logging in or out on the phone.
+    func setSpotify(_ on: Bool) { spotify = on }
 
     func unpair() {
         pairing = nil

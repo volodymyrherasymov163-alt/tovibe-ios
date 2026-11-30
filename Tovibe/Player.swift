@@ -225,6 +225,7 @@ final class Player: ObservableObject {
         items = []
         position = t
         guard let tr = current else { playing = false; return }
+        if t == 0 { Self.played(tr.id) }
         buffering = true
         updateNowPlaying()
         Task {
@@ -311,6 +312,7 @@ final class Player: ObservableObject {
             if let n = nextIndex(after: index) { index = n }
             if queue.indices.contains(index), queue[index].id != it.track.id,
                let k = queue.firstIndex(where: { $0.id == it.track.id }) { index = k }
+            Self.played(it.track.id)
             applyGain()
             updateNowPlaying()
             scheduleFollowing()
@@ -329,6 +331,12 @@ final class Player: ObservableObject {
             items = []
             updateNowPlaying()
         }
+    }
+
+    /// "Recently played" and play counts on the PC (best effort).
+    private static func played(_ id: Int64) {
+        guard !Server.shared.demo else { return }
+        Task { _ = try? await Server.shared.data("api/played/\(id)", method: "POST", body: Data("{}".utf8)) }
     }
 
     private func prefetch() {

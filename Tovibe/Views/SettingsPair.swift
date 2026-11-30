@@ -24,11 +24,21 @@ struct SettingsView: View {
                     Spacer()
                     Button("Проверить") { Task { await server.connect(); await store.refresh() } }
                 }
-                if server.online {
+                if server.online && server.isOwner {
                     Label(server.spotify ? "Каталог подключён" : "Каталог не подключён — войди в аккаунт на ПК", systemImage: server.spotify ? "checkmark.circle" : "exclamationmark.circle")
                         .font(.tv(13.5)).foregroundStyle(Palette.muted)
                 }
             } header: { Text("Компьютер") }
+
+            Section {
+                NavigationLink { MyAccountsView() } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Мои аккаунты")
+                        Text(server.isOwner ? "Spotify, SoundCloud, перенос медиатеки" : "\(server.userName): Spotify, SoundCloud, перенос медиатеки")
+                            .font(.tv(12.5)).foregroundStyle(Palette.muted)
+                    }
+                }
+            } header: { Text("Музыка") }
 
             Section {
                 NavigationLink { EqView() } label: {
@@ -123,7 +133,7 @@ struct PairView: View {
             VStack(alignment: .leading, spacing: 12) {
                 step(1, "На ПК открой Tovibe → «Аккаунты и импорт» → «Подключить телефон».")
                 step(2, "Нажми кнопку ниже и наведи камеру на код.")
-                step(3, "Чтобы слушать не только дома — Tailscale на ПК и на iPhone, один аккаунт.")
+                step(3, "Чтобы слушать не только дома — Tailscale на iPhone (владелец ПК пришлёт приглашение).")
             }
             .padding(.top, 34)
             .padding(.horizontal, 28)

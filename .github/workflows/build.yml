@@ -11,7 +11,12 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
+    # arm64 Macs are often short: build on both kinds, take whichever finishes first
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -24,14 +29,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.os }}
           path: shots/
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: logs
+          name: logs-${{ matrix.os }}
           path: |
             sim.log
             dev.log
@@ -40,5 +45,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Tovibe-ipa
+          name: Tovibe-ipa-${{ matrix.os }}
           path: Tovibe.ipa
